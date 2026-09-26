@@ -41,9 +41,9 @@ class EncryptedBackup:
         :param passphrase_key:
             Optional. If the raw backup passphrase key is known, it can be provided instead of the
             passphrase to speed up loading an encrypted backup. This functionality is intended for
-            advanced use or repeated use of a backup. To obtain the passphrase key from an
-            EncryptedBackup use:
-                key = backup._keybag.passphrase_key
+            advanced use or repeated use of a backup. Must either be a bytes object or a hex-encoded
+            string. To obtain the passphrase key from an EncryptedBackup use:
+                key_bytes = backup._keybag.passphrase_key
             If provided as well as 'passphrase', the key will be used in preference.
             Either 'passphrase' or 'passphrase_key' must be provided.
 
@@ -63,8 +63,13 @@ class EncryptedBackup:
             raise TypeError("The provided backup_directory must be a string.")
         if passphrase is None and passphrase_key is None:
             raise ValueError("Either the passphrase or passphrase_key must be provided!")
-        if not isinstance(passphrase_key, bytes) and passphrase_key is not None:
-            raise TypeError("If provided, the passphrase_key must be a bytes object!")
+        if not isinstance(passphrase_key, (str, bytes)) and passphrase_key is not None:
+            raise TypeError("If provided, the passphrase_key must be a bytes or hex string object!")
+        try:
+            if isinstance(passphrase_key, str):
+                passphrase_key = bytes.fromhex(passphrase_key.removeprefix("0x"))
+        except ValueError as e:
+            raise TypeError("If a string, the passphrase_key must be hex encoded!") from e
         if not isinstance(passphrase, (str, bytes)) and passphrase is not None:
             raise TypeError("If provided, the passphrase must be a string or bytes object!")
         # Public state:
